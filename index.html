@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Portfolio Manager</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f0;color:#1a1a1a;font-size:14px;min-height:100vh}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.sidebar{background:#1a1a2e;color:#eee;padding:20px 0;display:flex;flex-direction:column}
+.logo{padding:0 20px 20px;font-size:16px;font-weight:600;color:#fff;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:12px}
+.logo span{color:#7c6af7;font-size:20px}
+.nav-section{font-size:10px;color:#555;padding:8px 20px 4px;text-transform:uppercase;letter-spacing:.08em}
+.nav-item{padding:9px 20px;cursor:pointer;color:#aaa;border-left:3px solid transparent;transition:.2s;font-size:13px}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.05)}
+.nav-item.active{color:#fff;border-left:3px solid #7c6af7;background:rgba(124,106,247,.1)}
+.api-box{margin-top:auto;padding:16px;border-top:1px solid rgba(255,255,255,.1)}
+.api-box label{font-size:10px;color:#888;display:block;margin-bottom:5px}
+.api-box input{width:100%;padding:6px 8px;border-radius:6px;border:0.5px solid #444;background:#2a2a3e;color:#eee;font-size:11px}
+.api-box small{font-size:10px;color:#555;display:block;margin-top:4px}
+.main{padding:24px;overflow-y:auto}
+.page{display:none}.page.active{display:block}
+h1{font-size:20px;font-weight:600;margin-bottom:20px}
+h2{font-size:15px;font-weight:600;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.cards-5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.card{background:#fff;border-radius:12px;padding:14px 16px;border:0.5px solid #e0e0d8}
+.card-label{font-size:11px;color:#888;margin-bottom:5px}
+.card-value{font-size:20px;font-weight:600}
+.green{color:#1a7a45}.red{color:#c0392b}.amber{color:#b07a10}
+.panel{background:#fff;border-radius:12px;padding:20px;border:0.5px solid #e0e0d8;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;border-bottom:1px solid #eee;color:#888;font-weight:500;font-size:12px}
+td{padding:8px 10px;border-bottom:0.5px solid #f0f0e8}
+tr:last-child td{border:none}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500}
+.bg-green{background:#e8f5ee;color:#1a7a45}.bg-red{background:#fdeaea;color:#c0392b}
+.bg-blue{background:#e8eeff;color:#2c4db5}.bg-amber{background:#fef8e7;color:#b07a10}
+.bg-purple{background:#f0eeff;color:#5540c0}
+.btn{padding:8px 16px;border-radius:8px;border:0.5px solid #ccc;background:#fff;cursor:pointer;font-size:13px;font-weight:500;transition:.2s}
+.btn:hover{background:#f5f5f0}.btn:active{transform:scale(.98)}
+.btn-primary{background:#7c6af7;color:#fff;border-color:#7c6af7}
+.btn-primary:hover{background:#6557d4}
+.btn-sm{padding:4px 10px;font-size:11px}
+.input{width:100%;padding:8px 12px;border:0.5px solid #ccc;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a}
+.input:focus{outline:none;border-color:#7c6af7}
+.form-grid{display:grid;gap:10px;align-items:end}
+.form-grid-4{grid-template-columns:1fr 1fr 1fr 1fr}
+.form-grid-3{grid-template-columns:1fr 1fr 1fr}
+.form-grid-2{grid-template-columns:1fr 1fr}
+.form-group label{font-size:11px;color:#666;display:block;margin-bottom:4px}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.ai-output{background:#f8f7ff;border-radius:10px;padding:16px;border:0.5px solid #d4cffe;font-size:13px;line-height:1.7;color:#333;white-space:pre-wrap;min-height:60px}
+.ai-btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.upload-area{border:2px dashed #ccc;border-radius:12px;padding:28px;text-align:center;cursor:pointer;color:#888;margin-bottom:14px;transition:.2s}
+.upload-area:hover{border-color:#7c6af7;color:#7c6af7}
+.empty{text-align:center;padding:32px;color:#bbb;font-size:13px}
+.alert-badge{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.divider{border:none;border-top:0.5px solid #eee;margin:16px 0}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{flex:1}
+.range-val{min-width:40px;font-weight:600;font-size:13px;text-align:right}
+.rebal-row{display:grid;grid-template-columns:80px 1fr 80px 80px 100px;gap:8px;align-items:center;padding:8px 0;border-bottom:0.5px solid #f0f0e8;font-size:13px}
+.rebal-row:last-child{border:none}
+.progress{height:8px;border-radius:4px;background:#eee;overflow:hidden;flex:1}
+.progress-fill{height:100%;border-radius:4px}
+.tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;background:#f0f0e8;color:#666;margin-left:4px}
+@media print{.sidebar,.btn,.ai-btn-row,#ai-question-row{display:none!important}.app{grid-template-columns:1fr}.main{padding:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <div class="logo"><span>◈</span> Portfolio AI</div>
+  <div class="nav-section">Overview</div>
+  <div class="nav-item active" id="nav-dashboard">Dashboard</div>
+  <div class="nav-item" id="nav-holdings">Holdings</div>
+  <div class="nav-item" id="nav-analytics">Analytics</div>
+  <div class="nav-section">Tools</div>
+  <div class="nav-item" id="nav-rebalance">Rebalancing</div>
+  <div class="nav-item" id="nav-whatif">What-If Simulator</div>
+  <div class="nav-item" id="nav-dividends">Dividend Tracker</div>
+  <div class="nav-item" id="nav-alerts">Price Alerts</div>
+  <div class="nav-section">Other</div>
+  <div class="nav-item" id="nav-ai">AI Insights</div>
+  <div class="nav-item" id="nav-import">Import CSV</div>
+  <div class="api-box">
+    <label>Anthropic API Key</label>
+    <input id="api-key-input" type="password" placeholder="sk-ant-...">
+    <small>Required for AI Insights</small>
+  </div>
+</div>
+<div class="main">
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <h1>Dashboard</h1>
+  <div class="cards">
+    <div class="card"><div class="card-label">Total Value</div><div class="card-value" id="dash-total">$0.00</div></div>
+    <div class="card"><div class="card-label">Total Gain/Loss</div><div class="card-value" id="dash-gl">$0.00</div></div>
+    <div class="card"><div class="card-label">Return %</div><div class="card-value" id="dash-ret">0.00%</div></div>
+    <div class="card"><div class="card-label">Annual Dividends</div><div class="card-value" id="dash-div">$0.00</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="panel"><h2>Allocation</h2><div style="position:relative;height:200px"><canvas id="alloc-chart" role="img" aria-label="Allocation">Allocation</canvas></div><div id="alloc-legend" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:#666"></div></div>
+    <div class="panel"><h2>Asset Type Mix</h2><div style="position:relative;height:200px"><canvas id="type-chart" role="img" aria-label="Asset type">Asset type</canvas></div><div id="type-legend" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:#666"></div></div>
+  </div>
+  <div class="panel" id="alerts-banner" style="display:none;background:#fef8e7;border-color:#f7c84a">
+    <h2 style="color:#b07a10">Price Alerts Triggered</h2>
+    <div id="alerts-list"></div>
+  </div>
+  <div class="panel"><h2>Top Holdings</h2>
+    <table><thead><tr><th>Ticker</th><th>Name</th><th>Type</th><th>Value</th><th>Weight</th><th>G/L</th></tr></thead>
+    <tbody id="top-holdings-body"><tr><td colspan="6" class="empty">No holdings yet.</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- HOLDINGS -->
+<div id="page-holdings" class="page">
+  <h1>Holdings</h1>
+  <div class="panel"><h2>Add Holding</h2>
+    <div class="form-grid form-grid-4" style="margin-bottom:10px">
+      <div class="form-group"><label>Ticker</label><input class="input" id="h-ticker" placeholder="AAPL" style="text-transform:uppercase"></div>
+      <div class="form-group"><label>Name</label><input class="input" id="h-name" placeholder="Apple Inc."></div>
+      <div class="form-group"><label>Type</label><select class="input" id="h-type"><option value="Stock">Stock</option><option value="ETF">ETF</option><option value="Bond">Bond</option></select></div>
+      <div class="form-group"><label>Sector</label><select class="input" id="h-sector"><option>Technology</option><option>Healthcare</option><option>Financials</option><option>Energy</option><option>Consumer</option><option>Industrials</option><option>Real Estate</option><option>Utilities</option><option>Materials</option><option>Other</option></select></div>
+    </div>
+    <div class="form-grid form-grid-4" style="margin-bottom:10px">
+      <div class="form-group"><label>Shares</label><input class="input" id="h-shares" type="number" placeholder="100"></div>
+      <div class="form-group"><label>Avg Cost ($)</label><input class="input" id="h-cost" type="number" placeholder="150.00"></div>
+      <div class="form-group"><label>Current Price ($)</label><input class="input" id="h-price" type="number" placeholder="175.00"></div>
+      <div class="form-group"><label>Div. Yield % (optional)</label><input class="input" id="h-divy" type="number" placeholder="1.5" step="0.01"></div>
+    </div>
+    <button class="btn btn-primary" id="add-btn">Add Holding</button>
+  </div>
+  <div class="panel"><h2>All Holdings</h2>
+    <table><thead><tr><th>Ticker</th><th>Name</th><th>Type</th><th>Sector</th><th>Shares</th><th>Avg Cost</th><th>Price</th><th>Value</th><th>G/L $</th><th>G/L %</th><th>Div Yield</th><th></th></tr></thead>
+    <tbody id="holdings-body"><tr><td colspan="12" class="empty">No holdings yet.</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- ANALYTICS -->
+<div id="page-analytics" class="page">
+  <h1>Analytics</h1>
+  <div class="cards">
+    <div class="card"><div class="card-label">Total Invested</div><div class="card-value" id="an-invested">$0</div></div>
+    <div class="card"><div class="card-label">Market Value</div><div class="card-value" id="an-value">$0</div></div>
+    <div class="card"><div class="card-label">Unrealized P&L</div><div class="card-value" id="an-pnl">$0</div></div>
+    <div class="card"><div class="card-label">Diversification Score</div><div class="card-value" id="an-div">—</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="panel"><h2>Holdings by Value</h2><div style="position:relative;height:240px"><canvas id="bar-chart" role="img" aria-label="Holdings bar">Holdings</canvas></div></div>
+    <div class="panel"><h2>Risk Exposure</h2><div id="risk-breakdown"></div></div>
+  </div>
+  <div class="panel"><h2>Position Details</h2>
+    <table><thead><tr><th>Ticker</th><th>Type</th><th>Sector</th><th>Weight %</th><th>Invested</th><th>Value</th><th>G/L $</th><th>G/L %</th><th>Risk</th></tr></thead>
+    <tbody id="analytics-body"></tbody></table>
+  </div>
+</div>
+
+<!-- REBALANCING -->
+<div id="page-rebalance" class="page">
+  <h1>Rebalancing Tool</h1>
+  <div class="panel">
+    <h2>Set Target Allocations</h2>
+    <p style="color:#888;font-size:12px;margin-bottom:14px">Set your desired allocation for each asset type. Total must equal 100%.</p>
+    <div style="max-width:400px">
+      <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:4px"><span>Stocks</span><span id="tgt-stock-val">60%</span></div><input type="range" id="tgt-stock" min="0" max="100" value="60" class="input" style="padding:0;border:none"></div>
+      <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:4px"><span>ETFs</span><span id="tgt-etf-val">30%</span></div><input type="range" id="tgt-etf" min="0" max="100" value="30" class="input" style="padding:0;border:none"></div>
+      <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:4px"><span>Bonds</span><span id="tgt-bond-val">10%</span></div><input type="range" id="tgt-bond" min="0" max="100" value="10" class="input" style="padding:0;border:none"></div>
+      <div id="tgt-total-msg" style="font-size:12px;margin-bottom:12px;color:#1a7a45;font-weight:500">Total: 100% ✓</div>
+      <button class="btn btn-primary" id="calc-rebal-btn">Calculate Rebalancing</button>
+    </div>
+  </div>
+  <div class="panel" id="rebal-results" style="display:none">
+    <h2>Rebalancing Plan</h2>
+    <p style="color:#888;font-size:12px;margin-bottom:14px">Based on your current portfolio value and target allocations:</p>
+    <div id="rebal-body"></div>
+  </div>
+</div>
+
+<!-- WHAT-IF -->
+<div id="page-whatif" class="page">
+  <h1>What-If Simulator</h1>
+  <div class="panel">
+    <h2>Simulate a Trade</h2>
+    <div class="form-grid form-grid-3" style="margin-bottom:12px">
+      <div class="form-group"><label>Action</label><select class="input" id="wi-action"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+      <div class="form-group"><label>Ticker (existing or new)</label><input class="input" id="wi-ticker" placeholder="AAPL" style="text-transform:uppercase"></div>
+      <div class="form-group"><label>Amount ($)</label><input class="input" id="wi-amount" type="number" placeholder="500"></div>
+    </div>
+    <div class="form-grid form-grid-3" style="margin-bottom:12px">
+      <div class="form-group"><label>Price ($)</label><input class="input" id="wi-price" type="number" placeholder="Leave blank to use current"></div>
+      <div class="form-group"><label>Type (if new)</label><select class="input" id="wi-type"><option>Stock</option><option>ETF</option><option>Bond</option></select></div>
+      <div></div>
+    </div>
+    <button class="btn btn-primary" id="wi-simulate-btn">Simulate</button>
+  </div>
+  <div id="wi-results" style="display:none">
+    <div class="charts-grid">
+      <div class="panel"><h2>Before</h2><div style="position:relative;height:200px"><canvas id="wi-before-chart" role="img" aria-label="Before">Before</canvas></div><div id="wi-before-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:#666"></div></div>
+      <div class="panel"><h2>After</h2><div style="position:relative;height:200px"><canvas id="wi-after-chart" role="img" aria-label="After">After</canvas></div><div id="wi-after-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:#666"></div></div>
+    </div>
+    <div class="panel"><h2>Impact Summary</h2><div id="wi-summary" style="font-size:13px;line-height:2"></div></div>
+  </div>
+</div>
+
+<!-- DIVIDENDS -->
+<div id="page-dividends" class="page">
+  <h1>Dividend Tracker</h1>
+  <div class="cards">
+    <div class="card"><div class="card-label">Annual Income</div><div class="card-value green" id="div-annual">$0.00</div></div>
+    <div class="card"><div class="card-label">Monthly (est.)</div><div class="card-value" id="div-monthly">$0.00</div></div>
+    <div class="card"><div class="card-label">Portfolio Yield</div><div class="card-value" id="div-yield">0.00%</div></div>
+    <div class="card"><div class="card-label">Paying Holdings</div><div class="card-value" id="div-count">0</div></div>
+  </div>
+  <div class="panel"><h2>Dividend Income by Holding</h2>
+    <table><thead><tr><th>Ticker</th><th>Name</th><th>Type</th><th>Shares</th><th>Price</th><th>Div Yield %</th><th>Annual/Share ($)</th><th>Annual Income</th><th>% of Div Income</th></tr></thead>
+    <tbody id="div-body"><tr><td colspan="9" class="empty">No dividend-paying holdings. Add a dividend yield when creating holdings.</td></tr></tbody></table>
+  </div>
+  <div class="panel"><h2>Projected Income</h2><div style="position:relative;height:220px"><canvas id="div-chart" role="img" aria-label="Dividend income">Dividend income</canvas></div></div>
+</div>
+
+<!-- ALERTS -->
+<div id="page-alerts" class="page">
+  <h1>Price Alerts</h1>
+  <div class="panel"><h2>Set Alert</h2>
+    <div class="form-grid form-grid-3" style="margin-bottom:10px">
+      <div class="form-group"><label>Ticker</label>
+        <select class="input" id="alert-ticker"><option value="">Select holding...</option></select>
+      </div>
+      <div class="form-group"><label>Alert Type</label>
+        <select class="input" id="alert-type"><option value="above">Price goes above</option><option value="below">Price goes below</option></select>
+      </div>
+      <div class="form-group"><label>Target Price ($)</label><input class="input" id="alert-price" type="number" placeholder="200.00"></div>
+    </div>
+    <button class="btn btn-primary" id="add-alert-btn">Add Alert</button>
+  </div>
+  <div class="panel"><h2>Active Alerts</h2>
+    <table><thead><tr><th>Ticker</th><th>Condition</th><th>Target</th><th>Current Price</th><th>Status</th><th></th></tr></thead>
+    <tbody id="alerts-body"><tr><td colspan="6" class="empty">No alerts set.</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- AI INSIGHTS -->
+<div id="page-ai" class="page">
+  <h1>AI Insights</h1>
+  <div class="panel">
+    <div class="ai-btn-row">
+      <button class="btn btn-primary" id="btn-analysis">Portfolio Analysis</button>
+      <button class="btn" id="btn-risk">Risk Assessment</button>
+      <button class="btn" id="btn-recommendations">Buy/Sell Recs</button>
+      <button class="btn" id="btn-sentiment">News Sentiment</button>
+    </div>
+    <div class="ai-output" id="ai-output">Enter your Anthropic API key in the sidebar, then select an analysis type above.</div>
+  </div>
+  <div class="panel" id="ai-question-row"><h2>Ask About Your Portfolio</h2>
+    <div style="display:flex;gap:10px">
+      <input class="input" id="ai-question" placeholder="e.g. What is my most concentrated position?">
+      <button class="btn btn-primary" id="btn-ask">Ask</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT -->
+<div id="page-import" class="page">
+  <h1>Import CSV</h1>
+  <div class="panel"><h2>Upload Holdings CSV</h2>
+    <p style="color:#888;font-size:12px;margin-bottom:14px">Columns: <code>Ticker, Name, Type, Shares, AvgCost, CurrentPrice, DivYield (optional)</code></p>
+    <div class="upload-area" id="upload-area">
+      <div style="font-size:26px;margin-bottom:6px">↑</div>
+      <div>Click or drag to upload CSV</div>
+    </div>
+    <input type="file" id="csv-file" accept=".csv" style="display:none">
+    <div id="csv-preview"></div>
+  </div>
+  <div class="panel"><h2>Export Portfolio to PDF</h2>
+    <p style="color:#888;font-size:12px;margin-bottom:12px">Generates a printable one-page portfolio report.</p>
+    <button class="btn btn-primary" id="export-pdf-btn">Export to PDF</button>
+  </div>
+  <div class="panel"><h2>Sample CSV</h2>
+    <pre style="background:#f8f8f5;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto">Ticker,Name,Type,Shares,AvgCost,CurrentPrice,DivYield
+AAPL,Apple Inc.,Stock,50,145.00,189.50,0.5
+VOO,Vanguard S&P 500,ETF,20,380.00,452.00,1.3
+BND,Vanguard Bond ETF,Bond,30,72.00,74.50,3.2</pre>
+  </div>
+</div>
+
+</div>
+</div>
+<script>
+var holdings=[], alerts=[];
+var allocChart=null,typeChart=null,barChart=null,divChart=null,wiBeforeChart=null,wiAfterChart=null;
+var COLORS=['#7c6af7','#3b9eff','#f7706a','#f7c84a','#4fd1a5','#e87fff','#ff9f43','#54a0ff','#5f27cd','#01abc4'];
+
+function fmtUSD(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtPct(n){return (n>=0?'+':'')+n.toFixed(2)+'%';}
+function getApiKey(){return document.getElementById('api-key-input').value.trim();}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  document.getElementById('nav-'+id).classList.add('active');
+  if(id==='dashboard')renderDashboard();
+  if(id==='analytics')renderAnalytics();
+  if(id==='dividends')renderDividends();
+  if(id==='alerts')renderAlerts();
+}
+
+function saveAll(){
+  if(!window.storage)return;
+  window.storage.set('portfolio:holdings',JSON.stringify(holdings)).catch(function(){});
+  window.storage.set('portfolio:alerts',JSON.stringify(alerts)).catch(function(){});
+}
+
+// ── Holdings ──────────────────────────────────────────────
+function renderHoldings(){
+  var tbody=document.getElementById('holdings-body');
+  if(!holdings.length){tbody.innerHTML='<tr><td colspan="12" class="empty">No holdings yet.</td></tr>';return;}
+  tbody.innerHTML=holdings.map(function(h){
+    var val=h.shares*h.price,inv=h.shares*h.cost,gl=val-inv,glp=(gl/inv)*100;
+    var dy=h.divy>0?h.divy.toFixed(2)+'%':'—';
+    return '<tr><td><strong>'+h.ticker+'</strong></td><td>'+h.name+'</td><td><span class="badge bg-blue">'+h.type+'</span></td><td><span class="tag">'+h.sector+'</span></td><td>'+h.shares+'</td><td>'+fmtUSD(h.cost)+'</td><td>'+fmtUSD(h.price)+'</td><td>'+fmtUSD(val)+'</td><td class="'+(gl>=0?'green':'red')+'">'+(gl>=0?'+':'')+fmtUSD(gl)+'</td><td><span class="badge '+(gl>=0?'bg-green':'bg-red')+'">'+fmtPct(glp)+'</span></td><td>'+dy+'</td><td><button class="btn btn-sm" data-remove="'+h.ticker+'">×</button></td></tr>';
+  }).join('');
+  tbody.querySelectorAll('[data-remove]').forEach(function(b){b.addEventListener('click',function(){removeHolding(b.getAttribute('data-remove'));});});
+  // update alert ticker dropdown
+  var sel=document.getElementById('alert-ticker');
+  sel.innerHTML='<option value="">Select holding...</option>'+holdings.map(function(h){return '<option value="'+h.ticker+'">'+h.ticker+'</option>';}).join('');
+}
+
+function removeHolding(t){holdings=holdings.filter(function(h){return h.ticker!==t;});saveAll();renderHoldings();renderDashboard();}
+
+// ── Dashboard ─────────────────────────────────────────────
+function renderDashboard(){
+  if(!holdings.length){
+    ['dash-total','dash-gl','dash-ret'].forEach(function(id){document.getElementById(id).textContent='$0.00';});
+    document.getElementById('dash-div').textContent='$0.00';
+    document.getElementById('top-holdings-body').innerHTML='<tr><td colspan="6" class="empty">No holdings yet.</td></tr>';
+    if(allocChart){allocChart.destroy();allocChart=null;}
+    if(typeChart){typeChart.destroy();typeChart=null;}
+    return;
+  }
+  var total=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var invested=holdings.reduce(function(s,h){return s+h.shares*h.cost;},0);
+  var gl=total-invested,ret=(gl/invested)*100;
+  var annDiv=holdings.reduce(function(s,h){return s+(h.divy>0?h.shares*h.price*(h.divy/100):0);},0);
+  document.getElementById('dash-total').textContent=fmtUSD(total);
+  var ge=document.getElementById('dash-gl');ge.textContent=(gl>=0?'+':'-')+fmtUSD(gl);ge.className='card-value '+(gl>=0?'green':'red');
+  var re=document.getElementById('dash-ret');re.textContent=fmtPct(ret);re.className='card-value '+(ret>=0?'green':'red');
+  document.getElementById('dash-div').textContent=fmtUSD(annDiv);
+  var sorted=[].concat(holdings).sort(function(a,b){return b.shares*b.price-a.shares*a.price;});
+  buildDonut('alloc-chart','alloc-legend',sorted.map(function(h){return h.ticker;}),sorted.map(function(h){return h.shares*h.price;}),total,COLORS,function(c){if(allocChart)allocChart.destroy();allocChart=c;});
+  var typeMap={};holdings.forEach(function(h){typeMap[h.type]=(typeMap[h.type]||0)+h.shares*h.price;});
+  buildDonut('type-chart','type-legend',Object.keys(typeMap),Object.values(typeMap),total,['#7c6af7','#3b9eff','#4fd1a5'],function(c){if(typeChart)typeChart.destroy();typeChart=c;});
+  document.getElementById('top-holdings-body').innerHTML=sorted.slice(0,8).map(function(h){
+    var val=h.shares*h.price,inv=h.shares*h.cost,gl=val-inv,w=(val/total*100).toFixed(1);
+    return '<tr><td><strong>'+h.ticker+'</strong></td><td>'+h.name+'</td><td><span class="badge bg-blue">'+h.type+'</span></td><td>'+fmtUSD(val)+'</td><td>'+w+'%</td><td class="'+(gl>=0?'green':'red')+'">'+(gl>=0?'+':'-')+fmtUSD(gl)+'</td></tr>';
+  }).join('');
+  checkAlerts();
+}
+
+function buildDonut(canvasId,legendId,labels,vals,total,colors,cb){
+  var c=new Chart(document.getElementById(canvasId),{type:'doughnut',data:{labels:labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  document.getElementById(legendId).innerHTML=labels.map(function(l,i){return '<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:2px;background:'+colors[i%colors.length]+'"></span>'+l+' '+((vals[i]/total)*100).toFixed(1)+'%</span>';}).join('');
+  cb(c);
+}
+
+// ── Analytics ─────────────────────────────────────────────
+function renderAnalytics(){
+  if(!holdings.length)return;
+  var total=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var invested=holdings.reduce(function(s,h){return s+h.shares*h.cost;},0);
+  var gl=total-invested;
+  document.getElementById('an-invested').textContent=fmtUSD(invested);
+  document.getElementById('an-value').textContent=fmtUSD(total);
+  var pe=document.getElementById('an-pnl');pe.textContent=(gl>=0?'+':'-')+fmtUSD(gl);pe.className='card-value '+(gl>=0?'green':'red');
+  var hhi=holdings.reduce(function(s,h){var w=(h.shares*h.price)/total;return s+w*w;},0);
+  var ds=Math.round((1-hhi)*100);
+  var de=document.getElementById('an-div');de.textContent=ds+'/100';de.className='card-value '+(ds>60?'green':ds>35?'amber':'red');
+  var sorted=[].concat(holdings).sort(function(a,b){return b.shares*b.price-a.shares*a.price;});
+  if(barChart)barChart.destroy();
+  barChart=new Chart(document.getElementById('bar-chart'),{type:'bar',data:{labels:sorted.map(function(h){return h.ticker;}),datasets:[{label:'Value',data:sorted.map(function(h){return h.shares*h.price;}),backgroundColor:COLORS}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '$'+v.toLocaleString();}}}}}});
+  var typeMap={Stock:0,ETF:0,Bond:0};holdings.forEach(function(h){typeMap[h.type]=(typeMap[h.type]||0)+h.shares*h.price;});
+  var rc={Stock:'#f7706a',ETF:'#7c6af7',Bond:'#4fd1a5'};
+  document.getElementById('risk-breakdown').innerHTML=['Stock','ETF','Bond'].filter(function(t){return typeMap[t]>0;}).map(function(t){
+    var p=((typeMap[t])/total*100).toFixed(1);
+    return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:4px"><span>'+t+'</span><span>'+p+'%</span></div><div style="height:8px;border-radius:4px;background:#eee"><div style="height:100%;border-radius:4px;width:'+p+'%;background:'+rc[t]+'"></div></div></div>';
+  }).join('');
+  document.getElementById('analytics-body').innerHTML=sorted.map(function(h){
+    var val=h.shares*h.price,inv=h.shares*h.cost,gl=val-inv,glp=(gl/inv)*100,w=(val/total*100).toFixed(1);
+    var risk=h.type==='Stock'?'High':h.type==='ETF'?'Medium':'Low';
+    var rc2=risk==='High'?'bg-red':risk==='Medium'?'bg-amber':'bg-green';
+    return '<tr><td><strong>'+h.ticker+'</strong></td><td><span class="badge bg-blue">'+h.type+'</span></td><td><span class="tag">'+h.sector+'</span></td><td>'+w+'%</td><td>'+fmtUSD(inv)+'</td><td>'+fmtUSD(val)+'</td><td class="'+(gl>=0?'green':'red')+'">'+(gl>=0?'+':'-')+fmtUSD(gl)+'</td><td>'+fmtPct(glp)+'</td><td><span class="badge '+rc2+'">'+risk+'</span></td></tr>';
+  }).join('');
+}
+
+// ── Rebalancing ───────────────────────────────────────────
+function calcRebalance(){
+  if(!holdings.length){alert('Add holdings first.');return;}
+  var ts=parseInt(document.getElementById('tgt-stock').value);
+  var te=parseInt(document.getElementById('tgt-etf').value);
+  var tb=parseInt(document.getElementById('tgt-bond').value);
+  if(ts+te+tb!==100){alert('Targets must sum to 100%.');return;}
+  var total=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var current={Stock:0,ETF:0,Bond:0};
+  holdings.forEach(function(h){current[h.type]=(current[h.type]||0)+h.shares*h.price;});
+  var targets={Stock:total*(ts/100),ETF:total*(te/100),Bond:total*(tb/100)};
+  var html='<div style="display:grid;grid-template-columns:80px 1fr 90px 90px 120px;gap:8px;font-size:11px;color:#888;font-weight:500;padding:0 0 8px;border-bottom:1px solid #eee;margin-bottom:8px"><span>Type</span><span>Current vs Target</span><span>Current</span><span>Target</span><span>Action</span></div>';
+  ['Stock','ETF','Bond'].forEach(function(t){
+    var cur=current[t]||0,tgt=targets[t],diff=tgt-cur;
+    var curPct=(cur/total*100).toFixed(1),tgtPct=(t==='Stock'?ts:t==='ETF'?te:tb);
+    var bar='<div style="position:relative;height:8px;border-radius:4px;background:#eee;margin:2px 0"><div style="position:absolute;height:100%;border-radius:4px;background:'+(t==='Stock'?'#f7706a':t==='ETF'?'#7c6af7':'#4fd1a5')+';width:'+curPct+'%"></div><div style="position:absolute;top:-2px;height:12px;width:2px;background:#333;left:'+tgtPct+'%"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-top:1px"><span>Current: '+curPct+'%</span><span>Target: '+tgtPct+'%</span></div>';
+    var action=Math.abs(diff)<1?'<span class="badge bg-green">Balanced</span>':diff>0?'<span class="badge bg-blue">Buy '+fmtUSD(diff)+'</span>':'<span class="badge bg-red">Sell '+fmtUSD(Math.abs(diff))+'</span>';
+    html+='<div style="display:grid;grid-template-columns:80px 1fr 90px 90px 120px;gap:8px;align-items:center;padding:10px 0;border-bottom:0.5px solid #f0f0e8"><strong>'+t+'</strong><div>'+bar+'</div><span>'+fmtUSD(cur)+'</span><span>'+fmtUSD(tgt)+'</span>'+action+'</div>';
+  });
+  document.getElementById('rebal-body').innerHTML=html;
+  document.getElementById('rebal-results').style.display='block';
+}
+
+// ── What-If ───────────────────────────────────────────────
+function runWhatIf(){
+  var action=document.getElementById('wi-action').value;
+  var ticker=document.getElementById('wi-ticker').value.trim().toUpperCase();
+  var amount=parseFloat(document.getElementById('wi-amount').value);
+  var priceIn=parseFloat(document.getElementById('wi-price').value);
+  var type=document.getElementById('wi-type').value;
+  if(!ticker||!amount){alert('Enter a ticker and amount.');return;}
+  var existing=holdings.find(function(h){return h.ticker===ticker;});
+  var price=isNaN(priceIn)?(existing?existing.price:0):priceIn;
+  if(!price){alert('Enter a price for this ticker.');return;}
+  var simHoldings=holdings.map(function(h){return Object.assign({},h);});
+  var shares=amount/price;
+  if(action==='buy'){
+    var idx=simHoldings.findIndex(function(h){return h.ticker===ticker;});
+    if(idx>=0){
+      var h=simHoldings[idx];var totalShares=h.shares+shares;
+      h.cost=(h.shares*h.cost+shares*price)/totalShares;h.shares=totalShares;h.price=price;
+    } else {simHoldings.push({ticker:ticker,name:ticker,type:type,sector:'Other',shares:shares,cost:price,price:price,divy:0});}
+  } else {
+    var idx2=simHoldings.findIndex(function(h){return h.ticker===ticker;});
+    if(idx2<0){alert('Cannot sell: ticker not in portfolio.');return;}
+    simHoldings[idx2].shares-=shares;
+    if(simHoldings[idx2].shares<=0)simHoldings.splice(idx2,1);
+  }
+  var beforeTotal=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var afterTotal=simHoldings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var beforeHHI=holdings.length?holdings.reduce(function(s,h){var w=(h.shares*h.price)/beforeTotal;return s+w*w;},0):1;
+  var afterHHI=simHoldings.length?simHoldings.reduce(function(s,h){var w=(h.shares*h.price)/afterTotal;return s+w*w;},0):1;
+  if(wiBeforeChart)wiBeforeChart.destroy();
+  if(wiAfterChart)wiAfterChart.destroy();
+  var bLabels=holdings.map(function(h){return h.ticker;}),bVals=holdings.map(function(h){return h.shares*h.price;});
+  wiBeforeChart=new Chart(document.getElementById('wi-before-chart'),{type:'doughnut',data:{labels:bLabels,datasets:[{data:bVals,backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  document.getElementById('wi-before-legend').innerHTML=bLabels.map(function(l,i){return '<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:2px;background:'+COLORS[i%COLORS.length]+'"></span>'+l+' '+((bVals[i]/beforeTotal)*100).toFixed(1)+'%</span>';}).join('');
+  var aLabels=simHoldings.map(function(h){return h.ticker;}),aVals=simHoldings.map(function(h){return h.shares*h.price;});
+  wiAfterChart=new Chart(document.getElementById('wi-after-chart'),{type:'doughnut',data:{labels:aLabels,datasets:[{data:aVals,backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  document.getElementById('wi-after-legend').innerHTML=aLabels.map(function(l,i){return '<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:2px;background:'+COLORS[i%COLORS.length]+'"></span>'+l+' '+((aVals[i]/afterTotal)*100).toFixed(1)+'%</span>';}).join('');
+  var divChange=afterTotal-beforeTotal;
+  var divScoreBefore=Math.round((1-beforeHHI)*100),divScoreAfter=Math.round((1-afterHHI)*100);
+  document.getElementById('wi-summary').innerHTML=[
+    '<strong>Action:</strong> '+(action==='buy'?'Buy':'Sell')+' $'+amount.toFixed(2)+' of '+ticker+' @ $'+price.toFixed(2)+' ('+shares.toFixed(4)+' shares)',
+    '<strong>Portfolio Value:</strong> '+fmtUSD(beforeTotal)+' → '+fmtUSD(afterTotal)+' ('+(divChange>=0?'+':'')+fmtUSD(divChange)+')',
+    '<strong>Diversification Score:</strong> '+divScoreBefore+'/100 → '+divScoreAfter+'/100 ('+(divScoreAfter>=divScoreBefore?'<span class="green">improved</span>':'<span class="red">decreased</span>')+')',
+    '<strong>Holdings Count:</strong> '+holdings.length+' → '+simHoldings.length,
+  ].join('<br>');
+  document.getElementById('wi-results').style.display='block';
+}
+
+// ── Dividends ─────────────────────────────────────────────
+function renderDividends(){
+  var paying=holdings.filter(function(h){return h.divy>0;});
+  var total=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var annTotal=paying.reduce(function(s,h){return s+h.shares*h.price*(h.divy/100);},0);
+  document.getElementById('div-annual').textContent=fmtUSD(annTotal);
+  document.getElementById('div-monthly').textContent=fmtUSD(annTotal/12);
+  document.getElementById('div-yield').textContent=total>0?(annTotal/total*100).toFixed(2)+'%':'0.00%';
+  document.getElementById('div-count').textContent=paying.length;
+  if(!paying.length){document.getElementById('div-body').innerHTML='<tr><td colspan="9" class="empty">No dividend-paying holdings.</td></tr>';return;}
+  paying.sort(function(a,b){return (b.shares*b.price*(b.divy/100))-(a.shares*a.price*(a.divy/100));});
+  document.getElementById('div-body').innerHTML=paying.map(function(h){
+    var val=h.shares*h.price,annual=val*(h.divy/100),perShare=(h.price*(h.divy/100)),pct=annTotal>0?(annual/annTotal*100).toFixed(1):'0';
+    return '<tr><td><strong>'+h.ticker+'</strong></td><td>'+h.name+'</td><td><span class="badge bg-blue">'+h.type+'</span></td><td>'+h.shares+'</td><td>'+fmtUSD(h.price)+'</td><td>'+h.divy.toFixed(2)+'%</td><td>'+fmtUSD(perShare)+'</td><td class="green">'+fmtUSD(annual)+'</td><td>'+pct+'%</td></tr>';
+  }).join('');
+  if(divChart)divChart.destroy();
+  divChart=new Chart(document.getElementById('div-chart'),{type:'bar',data:{labels:paying.map(function(h){return h.ticker;}),datasets:[{label:'Annual Dividend Income',data:paying.map(function(h){return +(h.shares*h.price*(h.divy/100)).toFixed(2);}),backgroundColor:'#4fd1a5'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '$'+v.toLocaleString();}}}}}});
+}
+
+// ── Price Alerts ──────────────────────────────────────────
+function addAlert(){
+  var ticker=document.getElementById('alert-ticker').value;
+  var type=document.getElementById('alert-type').value;
+  var price=parseFloat(document.getElementById('alert-price').value);
+  if(!ticker||isNaN(price)){alert('Select a ticker and enter a price.');return;}
+  alerts.push({ticker:ticker,type:type,price:price,triggered:false});
+  saveAll();renderAlerts();checkAlerts();
+  document.getElementById('alert-price').value='';
+}
+
+function renderAlerts(){
+  var tbody=document.getElementById('alerts-body');
+  if(!alerts.length){tbody.innerHTML='<tr><td colspan="6" class="empty">No alerts set.</td></tr>';return;}
+  tbody.innerHTML=alerts.map(function(a,i){
+    var h=holdings.find(function(h){return h.ticker===a.ticker;});
+    var cur=h?fmtUSD(h.price):'—';
+    var triggered=h&&((a.type==='above'&&h.price>=a.price)||(a.type==='below'&&h.price<=a.price));
+    var status=triggered?'<span class="badge bg-red">Triggered</span>':'<span class="badge bg-green">Active</span>';
+    return '<tr><td><strong>'+a.ticker+'</strong></td><td>'+(a.type==='above'?'Above':'Below')+'</td><td>'+fmtUSD(a.price)+'</td><td>'+cur+'</td><td>'+status+'</td><td><button class="btn btn-sm" data-del="'+i+'">×</button></td></tr>';
+  }).join('');
+  tbody.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){alerts.splice(parseInt(b.getAttribute('data-del')),1);saveAll();renderAlerts();});});
+}
+
+function checkAlerts(){
+  var triggered=alerts.filter(function(a){
+    var h=holdings.find(function(h){return h.ticker===a.ticker;});
+    return h&&((a.type==='above'&&h.price>=a.price)||(a.type==='below'&&h.price<=a.price));
+  });
+  var banner=document.getElementById('alerts-banner');
+  if(triggered.length){
+    banner.style.display='block';
+    document.getElementById('alerts-list').innerHTML=triggered.map(function(a){
+      var h=holdings.find(function(h){return h.ticker===a.ticker;});
+      return '<div style="font-size:13px;margin:4px 0">⚡ <strong>'+a.ticker+'</strong> is '+fmtUSD(h.price)+' — '+(a.type==='above'?'above':'below')+' your target of '+fmtUSD(a.price)+'</div>';
+    }).join('');
+  } else {banner.style.display='none';}
+}
+
+// ── AI ────────────────────────────────────────────────────
+function portfolioSummaryText(){
+  if(!holdings.length)return 'Portfolio is empty.';
+  var total=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var invested=holdings.reduce(function(s,h){return s+h.shares*h.cost;},0);
+  var gl=total-invested,ret=(gl/invested)*100;
+  return 'Total Holdings: '+holdings.length+'\nMarket Value: $'+total.toFixed(2)+'\nTotal G/L: '+(gl>=0?'+':'')+'$'+gl.toFixed(2)+' ('+ret.toFixed(2)+'%)\n\nPositions:\n'+holdings.map(function(h){var val=h.shares*h.price,inv=h.shares*h.cost,g=val-inv,gp=(g/inv)*100,w=(val/total*100).toFixed(1);return h.ticker+' ('+h.type+', '+h.sector+'): '+h.shares+' shares @ avg $'+h.cost+', current $'+h.price+', value $'+val.toFixed(2)+', weight '+w+'%, G/L '+(g>=0?'+':'')+'$'+g.toFixed(2)+' ('+gp.toFixed(2)+'%)';}).join('\n');
+}
+
+function runAI(type){
+  var el=document.getElementById('ai-output');
+  var apiKey=getApiKey();
+  if(!apiKey){el.textContent='Please enter your Anthropic API key in the sidebar.';return;}
+  if(!holdings.length){el.textContent='Please add some holdings first.';return;}
+  var prompts={
+    analysis:'You are a portfolio analyst. Provide a concise health check: overall quality, diversification, concentration risks, one key strength and one key concern.\n\n'+portfolioSummaryText(),
+    risk:'You are a risk analyst. Assess this portfolio: overall risk score 1-10, volatility by asset type, concentration risk, and 2-3 mitigation suggestions.\n\n'+portfolioSummaryText(),
+    recommendations:'You are an investment advisor. Give 3-5 specific buy/sell/hold recommendations with brief rationale.\n\n'+portfolioSummaryText(),
+    sentiment:'You are a market analyst. For each ticker give a 1-2 sentence sentiment assessment, then an overall portfolio sentiment summary.\n\n'+portfolioSummaryText()
+  };
+  el.innerHTML='<span style="color:#888;font-style:italic">Analyzing your portfolio...</span>';
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','x-api-key':apiKey},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompts[type]}]})})
+  .then(function(r){return r.json();}).then(function(d){if(d.error){el.textContent='API Error: '+d.error.message;return;}el.textContent=(d.content&&d.content[0]&&d.content[0].text)||'No response.';}).catch(function(e){el.textContent='Error: '+e.message;});
+}
+
+function askAI(){
+  var q=document.getElementById('ai-question').value.trim();
+  var el=document.getElementById('ai-output');
+  var apiKey=getApiKey();
+  if(!apiKey){el.textContent='Please enter your Anthropic API key in the sidebar.';return;}
+  if(!q||!holdings.length)return;
+  el.innerHTML='<span style="color:#888;font-style:italic">Thinking...</span>';
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','x-api-key':apiKey},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:'You are a portfolio advisor. Answer concisely.\n\nQuestion: '+q+'\n\n'+portfolioSummaryText()}]})})
+  .then(function(r){return r.json();}).then(function(d){if(d.error){el.textContent='API Error: '+d.error.message;return;}el.textContent=(d.content&&d.content[0]&&d.content[0].text)||'No response.';document.getElementById('ai-question').value='';}).catch(function(e){el.textContent='Error: '+e.message;});
+}
+
+// ── CSV Import ────────────────────────────────────────────
+function handleCSV(file){
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var lines=e.target.result.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+    if(lines.length<2){alert('CSV needs a header and at least one row.');return;}
+    var header=lines[0].split(',').map(function(h){return h.trim().toLowerCase().replace(/[\s_\-]/g,'');});
+    function find(){for(var i=0;i<arguments.length;i++){var x=header.indexOf(arguments[i]);if(x>=0)return x;}return -1;}
+    var idx={ticker:find('ticker','symbol'),name:find('name','company'),type:find('type','assettype'),sector:find('sector'),shares:find('shares','units','quantity','qty'),avgcost:find('avgcost','averagecost','cost','avgprice','costbasis'),price:find('currentprice','price','lastprice','mktprice'),divy:find('divyield','divy','dividendyield','yield')};
+    if(idx.ticker<0||idx.shares<0||idx.avgcost<0||idx.price<0){alert('Missing columns. Found: '+header.join(', '));return;}
+    function nt(t){var v=(t||'').toLowerCase();if(v.includes('etf'))return 'ETF';if(v.includes('bond')||v.includes('fixed'))return 'Bond';return 'Stock';}
+    var added=0,skipped=0;
+    for(var i=1;i<lines.length;i++){
+      var c=lines[i].split(',').map(function(x){return x.trim();});
+      var ticker=(c[idx.ticker]||'').toUpperCase();
+      if(!ticker){skipped++;continue;}
+      var shares=parseFloat(c[idx.shares]),cost=parseFloat(c[idx.avgcost]),price=parseFloat(c[idx.price]);
+      if(isNaN(shares)||isNaN(cost)||isNaN(price)){skipped++;continue;}
+      var divy=idx.divy>=0?parseFloat(c[idx.divy])||0:0;
+      holdings=holdings.filter(function(h){return h.ticker!==ticker;});
+      holdings.push({ticker:ticker,name:idx.name>=0?c[idx.name]:ticker,type:nt(idx.type>=0?c[idx.type]:''),sector:idx.sector>=0?c[idx.sector]:'Other',shares:shares,cost:cost,price:price,divy:divy});
+      added++;
+    }
+    saveAll();renderHoldings();renderDashboard();
+    document.getElementById('csv-preview').innerHTML='<div style="background:#e8f5ee;color:#1a7a45;padding:10px;border-radius:8px;margin-top:10px;font-size:13px">Imported '+added+' holding(s)'+(skipped?' ('+skipped+' skipped)':'')+'.</div>';
+  };
+  reader.readAsText(file);
+}
+
+// ── PDF Export ────────────────────────────────────────────
+function exportPDF(){
+  if(!holdings.length){alert('Add holdings first.');return;}
+  var total=holdings.reduce(function(s,h){return s+h.shares*h.price;},0);
+  var invested=holdings.reduce(function(s,h){return s+h.shares*h.cost;},0);
+  var gl=total-invested,ret=(gl/invested)*100;
+  var annDiv=holdings.reduce(function(s,h){return s+(h.divy>0?h.shares*h.price*(h.divy/100):0);},0);
+  var w=window.open('','_blank');
+  var rows=holdings.map(function(h){var val=h.shares*h.price,inv=h.shares*h.cost,g=val-inv,gp=(g/inv)*100,wt=(val/total*100).toFixed(1);return '<tr><td>'+h.ticker+'</td><td>'+h.name+'</td><td>'+h.type+'</td><td>'+h.sector+'</td><td>'+h.shares+'</td><td>$'+h.price.toFixed(2)+'</td><td>$'+val.toFixed(2)+'</td><td>'+wt+'%</td><td style="color:'+(g>=0?'#1a7a45':'#c0392b')+'">'+(g>=0?'+':'')+fmtUSD(g)+' ('+gp.toFixed(2)+'%)</td><td>'+(h.divy>0?h.divy.toFixed(2)+'%':'—')+'</td></tr>';}).join('');
+  w.document.write('<!DOCTYPE html><html><head><title>Portfolio Report — '+new Date().toLocaleDateString()+'</title><style>body{font-family:system-ui,sans-serif;padding:40px;color:#1a1a1a;font-size:13px}h1{font-size:22px;margin-bottom:4px}h2{font-size:15px;margin:24px 0 10px;border-bottom:1px solid #eee;padding-bottom:6px}table{width:100%;border-collapse:collapse}th{text-align:left;padding:7px 8px;background:#f5f5f0;font-size:11px;color:#666}td{padding:7px 8px;border-bottom:0.5px solid #eee;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}.stat{background:#f8f8f5;padding:12px;border-radius:8px}.stat-label{font-size:11px;color:#888;margin-bottom:4px}.stat-value{font-size:18px;font-weight:600}.green{color:#1a7a45}.red{color:#c0392b}footer{margin-top:32px;font-size:11px;color:#aaa;border-top:1px solid #eee;padding-top:12px}</style></head><body>');
+  w.document.write('<h1>Portfolio Report</h1><p style="color:#888;font-size:12px">Generated: '+new Date().toLocaleString()+'</p>');
+  w.document.write('<div class="stats"><div class="stat"><div class="stat-label">Market Value</div><div class="stat-value">'+fmtUSD(total)+'</div></div><div class="stat"><div class="stat-label">Total Invested</div><div class="stat-value">'+fmtUSD(invested)+'</div></div><div class="stat"><div class="stat-label">Total G/L</div><div class="stat-value class="'+(gl>=0?'green':'red')+'">'+(gl>=0?'+':'-')+fmtUSD(gl)+' ('+ret.toFixed(2)+'%)</div></div><div class="stat"><div class="stat-label">Annual Dividends</div><div class="stat-value green">'+fmtUSD(annDiv)+'</div></div></div>');
+  w.document.write('<h2>Holdings</h2><table><thead><tr><th>Ticker</th><th>Name</th><th>Type</th><th>Sector</th><th>Shares</th><th>Price</th><th>Value</th><th>Weight</th><th>G/L</th><th>Div Yield</th></tr></thead><tbody>'+rows+'</tbody></table>');
+  w.document.write('<footer>Portfolio AI — AI-powered portfolio management app</footer></body></html>');
+  w.document.close();setTimeout(function(){w.print();},500);
+}
+
+// ── Event Listeners ───────────────────────────────────────
+['dashboard','holdings','analytics','rebalance','whatif','dividends','alerts','ai','import'].forEach(function(id){
+  document.getElementById('nav-'+id).addEventListener('click',function(){showPage(id);});
+});
+document.getElementById('add-btn').addEventListener('click',function(){
+  var ticker=document.getElementById('h-ticker').value.trim().toUpperCase();
+  var name=document.getElementById('h-name').value.trim();
+  var type=document.getElementById('h-type').value;
+  var sector=document.getElementById('h-sector').value;
+  var shares=parseFloat(document.getElementById('h-shares').value);
+  var cost=parseFloat(document.getElementById('h-cost').value);
+  var price=parseFloat(document.getElementById('h-price').value);
+  var divy=parseFloat(document.getElementById('h-divy').value)||0;
+  if(!ticker||!shares||!cost||!price){alert('Fill in all required fields.');return;}
+  var ex=holdings.findIndex(function(h){return h.ticker===ticker;});
+  if(ex>=0){if(!confirm('Ticker exists. Replace?'))return;holdings.splice(ex,1);}
+  holdings.push({ticker:ticker,name:name||ticker,type:type,sector:sector,shares:shares,cost:cost,price:price,divy:divy});
+  ['h-ticker','h-name','h-shares','h-cost','h-price','h-divy'].forEach(function(id){document.getElementById(id).value='';});
+  saveAll();renderHoldings();renderDashboard();
+});
+['tgt-stock','tgt-etf','tgt-bond'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',function(){
+    var s=parseInt(document.getElementById('tgt-stock').value);
+    var e=parseInt(document.getElementById('tgt-etf').value);
+    var b=parseInt(document.getElementById('tgt-bond').value);
+    document.getElementById('tgt-stock-val').textContent=s+'%';
+    document.getElementById('tgt-etf-val').textContent=e+'%';
+    document.getElementById('tgt-bond-val').textContent=b+'%';
+    var total=s+e+b;
+    var msg=document.getElementById('tgt-total-msg');
+    msg.textContent='Total: '+total+'%'+(total===100?' ✓':' ✗');
+    msg.style.color=total===100?'#1a7a45':'#c0392b';
+  });
+});
+document.getElementById('calc-rebal-btn').addEventListener('click',calcRebalance);
+document.getElementById('wi-simulate-btn').addEventListener('click',runWhatIf);
+document.getElementById('add-alert-btn').addEventListener('click',addAlert);
+document.getElementById('btn-analysis').addEventListener('click',function(){runAI('analysis');});
+document.getElementById('btn-risk').addEventListener('click',function(){runAI('risk');});
+document.getElementById('btn-recommendations').addEventListener('click',function(){runAI('recommendations');});
+document.getElementById('btn-sentiment').addEventListener('click',function(){runAI('sentiment');});
+document.getElementById('btn-ask').addEventListener('click',askAI);
+document.getElementById('ai-question').addEventListener('keydown',function(e){if(e.key==='Enter')askAI();});
+document.getElementById('export-pdf-btn').addEventListener('click',exportPDF);
+var ua=document.getElementById('upload-area');
+ua.addEventListener('click',function(){document.getElementById('csv-file').click();});
+ua.addEventListener('dragover',function(e){e.preventDefault();ua.style.borderColor='#7c6af7';});
+ua.addEventListener('dragleave',function(){ua.style.borderColor='#ccc';});
+ua.addEventListener('drop',function(e){e.preventDefault();ua.style.borderColor='#ccc';if(e.dataTransfer.files[0])handleCSV(e.dataTransfer.files[0]);});
+document.getElementById('csv-file').addEventListener('change',function(){handleCSV(this.files[0]);});
+
+// ── Load Data ─────────────────────────────────────────────
+var defaultHoldings=[
+  {ticker:'AAPL',name:'Apple Inc.',type:'Stock',sector:'Technology',shares:50,cost:145,price:189.5,divy:0.5},
+  {ticker:'VOO',name:'Vanguard S&P 500 ETF',type:'ETF',sector:'Other',shares:20,cost:380,price:452,divy:1.3},
+  {ticker:'BND',name:'Vanguard Total Bond ETF',type:'Bond',sector:'Other',shares:30,cost:72,price:74.5,divy:3.2},
+  {ticker:'MSFT',name:'Microsoft Corp.',type:'Stock',sector:'Technology',shares:25,cost:290,price:415,divy:0.7},
+  {ticker:'GOOGL',name:'Alphabet Inc.',type:'Stock',sector:'Technology',shares:10,cost:135,price:175,divy:0}
+];
+if(window.storage){
+  Promise.all([
+    window.storage.get('portfolio:holdings').catch(function(){return null;}),
+    window.storage.get('portfolio:alerts').catch(function(){return null;})
+  ]).then(function(results){
+    holdings=results[0]&&results[0].value?JSON.parse(results[0].value):defaultHoldings;
+    alerts=results[1]&&results[1].value?JSON.parse(results[1].value):[];
+    if(!results[0]||!results[0].value)window.storage.set('portfolio:holdings',JSON.stringify(holdings)).catch(function(){});
+    renderHoldings();renderDashboard();
+  });
+} else {
+  holdings=defaultHoldings;
+  renderHoldings();renderDashboard();
+}
+</script>
+</body>
+</html>
